@@ -1,0 +1,53 @@
+name: unlearning
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    # Nginx should proxy /api to http://backend:8000 inside the Compose network
+    # which resolves by service name automatically. [web:82]
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/dockerfile
+    environment:
+      DB_PATH: "/data/test.db"
+      ML_URL: "http://ml-infer:8001"
+    volumes:
+      # bind-mount your small SQLite file for dev; switch to a named volume if preferred
+      - ./backend/test.db:/data/test.db
+    ports:
+      - "8000:8000"
+    depends_on:
+      - ml-infer
+
+  ml-infer:
+    build:
+      context: .
+      dockerfile: model/dockerfile
+    # Adjust the module path below to your actual inference app module
+    command: uvicorn model.src.inference_app:app --host 0.0.0.0 --port 8001
+    environment:
+      MODEL_DIR: /models
+    volumes:
+      - model_store:/models
+    # No host port needed if only the backend calls this service over the internal network. [web:82]
+
+  ml-train:
+    build:
+      context: .
+      dockerfile: model/dockerfile
+    # Adjust the training entrypoint and args to your script/module layout
+    command: python -m model.scripts.training_run --out /models --data /data
+    volumes:
+      - model_store:/models
+      - ./model/data:/data:ro
+
+volumes:
+  model_store:
