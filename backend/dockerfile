@@ -1,0 +1,43 @@
+FROM python:3.11-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+	PYTHONUNBUFFERED=1 \
+	PIP_NO_CACHE_DIR=1 \
+	PYTHONPATH=/app
+
+# System packages commonly needed for scientific Python wheels/runtime
+# Use OpenBLAS/LAPACK (more widely available than ATLAS)
+RUN set -eux \
+	&& apt-get update \
+	&& apt-get install -y --no-install-recommends \
+	   build-essential \
+	   gcc g++ gfortran \
+	   libopenblas-dev liblapack-dev \
+	   libgomp1 \
+	&& rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install Python dependencies first for better layer caching
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN python -m pip install --upgrade pip \
+	&& pip install -r /app/backend/requirements.txt
+
+# Copy application code (backend API and the model code it imports)
+COPY backend /app/backend
+COPY model /app/model
+
+# Create a non-root user and set permissions
+RUN useradd -ms /bin/bash appuser \
+	&& chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+# Healthcheck (optional)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import socket; s=socket.socket(); s.settimeout(3); s.connect(('127.0.0.1',8000)); s.close()" || exit 1
+
+# Run the FastAPI app
+CMD ["python", "-m", "uvicorn", "backend.src.app:app", "--host", "0.0.0.0", "--port", "8000"]
+

@@ -1,0 +1,28 @@
+# Core web framework
+fastapi
+uvicorn[standard]
+
+# Auth and users management
+fastapi-users[sqlalchemy]
+passlib[bcrypt]
+python-jose[cryptography]
+email-validator
+python-multipart
+
+# Database and async driver (SQLite)
+SQLAlchemy
+aiosqlite
+
+# Config
+omegaconf==2.3.0
+pyyaml==6.0.2
+
+# Data/ML stack aligned with model versions (CPU wheels)
+numpy==2.2.2
+scipy==1.15.2
+scikit-learn==1.6.1
+pandas==2.2.3
+mlxtend==0.23.4
+pillow==11.1.0
+torch==2.7.0
+torchvision==0.22.0

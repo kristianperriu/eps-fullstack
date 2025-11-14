@@ -1,0 +1,596 @@
+/* Global cool blue palette */
+:root {
+  --bg: #0f172a;           /* deep slate/blue background */
+  --surface: #0b1220;      /* panels */
+  --surface-alt: #111a2b;  /* inputs/cards */
+  --border: #23324a;       /* subtle blue-gray borders */
+  --text: #e6eef8;         /* high-contrast text */
+  --primary-500: #3b82f6;  /* brand blue */
+  --primary-600: #2563eb;  /* darker brand blue */
+  --primary-700: #1d4ed8;  /* hover */
+  --success: #22c55e;      /* success/confirm */
+  --success-700: #16a34a;  /* success hover */
+  --danger: #ef4444;       /* danger */
+  --danger-700: #b91c1c;   /* danger hover */
+  font-size: 18px;         /* scale up interface globally (rem-based sizing) */
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Layout tweaks for a cleaner UI */
+#root {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 1.25rem;
+  overflow-x: hidden; /* prevent sideways page scroll */
+}
+/* remove stray line */
+.topbar {
+  display: flex;
+  justify-content: center; /* keep title centered */
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border); /* separator line */
+  margin-bottom: 0.75rem; /* space below the line */
+}
+.topbar h2 { margin: 0; }
+
+.plot-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.plot-wrap {
+  width: 100%;
+  max-width: 100%;
+  height: min(70vh, 720px); /* responsive height that fits the screen */
+  min-height: 360px; /* keep usable on small screens */
+}
+/* add shadow and make position relative for overlay */
+.plot-wrap {
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.loss-row {
+  text-align: center;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.5rem auto 0;
+}
+
+.controls-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.form-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.form-control label {
+  font-weight: 600;
+}
+
+.form-control input,
+.form-control select {
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.form-control .hint {
+  color: var(--muted);
+}
+
+/* Slider min/max marks */
+.range-marks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.form-control.invalid input {
+  border-color: var(--danger);
+}
+
+.buttons-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.75rem auto 0;
+}
+
+/* Button variants */
+.btn {
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-set {
+  background: var(--primary-600); /* blue */
+  border-color: var(--primary-700);
+}
+.btn-train {
+  background: var(--success); /* green */
+  border-color: var(--success-700);
+}
+.btn-restart {
+  background: var(--danger); /* red */
+  border-color: var(--danger-700);
+}
+
+/* Secondary button to match 'Show User Profile' styling */
+.btn-secondary {
+  background: var(--primary-600);
+  color: #fff;
+  border: 1px solid var(--primary-700);
+}
+.btn-secondary:hover {
+  background: var(--primary-700);
+}
+
+.params-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+  max-width: 100%;
+  margin: 0.75rem auto 0;
+}
+.params-list {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.9rem;
+  overflow-x: auto; /* show horizontal scroll only when items overflow */
+  white-space: nowrap;
+}
+.params-item {
+  background: rgba(255,255,255,0.03);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+
+.interact-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;
+  display: flex;
+  align-items: center; /* center vertically */
+  justify-content: center; /* center horizontally */
+  pointer-events: auto; /* capture pointer events so plot below is not interactive */
+}
+.interact-overlay::before {
+  /* invisible layer to dim and block interactions */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.02);
+}
+.interact-overlay .btn {
+  position: relative; /* above the ::before */
+  z-index: 41;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  border-radius: 8px;
+}
+
+.footnote {
+  text-align: center;
+  margin-top: 0.5rem;
+  color: #666;
+}
+
+/* Sliding dashboard styles */
+.sliding-dashboard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 300px;
+  height: 100%;
+  background: var(--surface);
+  color: var(--text);
+    /* no panel shadow; shadow is applied to underlying UI via backdrop */
+    box-shadow: none;
+  overflow-y: auto;
+  transform: translateX(-110%);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  z-index: 80; /* above backdrop */
+}
+.sliding-dashboard.open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+/* When explicitly closed, hide shadow fully to avoid edge glow */
+.sliding-dashboard.closed {
+  transform: translateX(-110%);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  box-shadow: none;
+}
+/* Add spacing for the profile section */
+/* spacing hook (unused since profile UI removed) */
+.sliding-dashboard .dashboard-close { margin-bottom: 1rem; }
+.dashboard-row {
+  padding: 1rem;
+  border-bottom: 1px solid #333;
+}
+.dashboard-row:first-of-type {
+  margin-top: 3rem; /* Increased from 2rem */
+}
+.dashboard-row h3 {
+  margin: 0 0 0.5rem;
+}
+.dashboard-row label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+.dashboard-row input {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+.dashboard-row button {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--primary-600);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dashboard-row button:hover {
+  background: var(--primary-700);
+}
+
+/* Adjust dashboard footer to stick to the bottom */
+.sliding-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.dashboard-footer {
+  margin-top: auto;
+  padding: 1rem;
+  border-top: 1px solid #333;
+  text-align: center;
+}
+
+/* Dashboard toggle button */
+.dashboard-toggle {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  z-index: 50;
+}
+.dashboard-toggle:hover {
+  background: #444;
+}
+
+/* Profile UI removed */
+
+/* Dashboard footer styles */
+.dashboard-footer {
+  margin-top: auto;
+  padding: 1rem;
+  border-top: 1px solid #333;
+  text-align: center;
+}
+
+/* Match logout button style to profile toggle */
+.dashboard-footer button {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--primary-600);
+  color: #fff;
+  border: 1px solid var(--primary-700);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dashboard-footer button:hover {
+  background: var(--primary-700);
+}
+
+/* Small exit button inside dashboard */
+/* Removed .btn-exit-dashboard styles; dashboard toggling is handled by the menu icon */
+
+/* Menu icon in the top-left */
+.menu-icon {
+  position: fixed; /* Anchor to viewport */
+  top: 0.5rem;     /* equal spacing from top */
+  left: 0.5rem;    /* equal spacing from left */
+  font-size: 1.5rem;
+  color: #fff; /* default; overridden by state classes below */
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 90; /* above the dashboard and backdrop */
+}
+
+/* When on main interface (dashboard closed), use brand color for visibility */
+.menu-icon.closed { color: #ffffff; }
+
+/* When dashboard open over dark panel, keep contrasty white */
+.menu-icon.open { color: #ffffff; }
+
+/* Smooth color transition */
+.menu-icon { transition: color 0.2s ease; }
+
+/* Backdrop to dim and block interactions with the main UI when dashboard is open */
+.dashboard-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 8, 23, 0.45); /* cool blue-tinted shadow */
+  z-index: 70; /* below dashboard (80), above content and plot overlay (40) */
+  pointer-events: auto;
+}
+
+/* Auth container styles */
+.auth-container {
+  max-width: 400px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  font-family: sans-serif;
+}
+.auth-container h2 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+.auth-error {
+  color: var(--danger);
+  text-align: center;
+  margin-bottom: 1rem;
+}
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  font-weight: bold;
+}
+.auth-form input {
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+.auth-form input.input-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15);
+}
+.auth-button {
+  padding: 0.75rem;
+  background: var(--primary-600);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.auth-button:hover {
+  background: var(--primary-700);
+}
+.auth-toggle {
+  text-align: center;
+  margin-top: 1rem;
+}
+.auth-toggle button {
+  background: none;
+  color: var(--primary-600);
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.auth-toggle button:hover {
+  text-decoration: underline;
+}
+
+/* Removed login profile preview */
+
+/* Prevent buttons from appearing "stuck selected" after click */
+.menu-icon,
+.dashboard-row button,
+.dashboard-footer button,
+.btn,
+.dashboard-toggle {
+  outline: none;
+}
+.menu-icon:focus,
+.dashboard-row button:focus,
+.dashboard-footer button:focus,
+.btn:focus,
+.dashboard-toggle:focus {
+  outline: none;
+  box-shadow: none;
+}
+.menu-icon:active { transform: none; }
+
+/* Inline epsilon slider layout and compact styling */
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.range-end {
+  color: var(--muted);
+  font-size: 0.9rem;
+  min-width: 12px;
+  text-align: center;
+}
+.range-small {
+  flex: 1 1 auto; /* extend to fill the row so the box matches others */
+  height: 2px;
+  background: var(--border);
+  border-radius: 999px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.range-small:focus {
+  box-shadow: 0 0 0 2px rgba(59,130,246,0.25);
+}
+/* WebKit */
+.range-small::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--border);
+  border-radius: 999px;
+}
+.range-small::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary-600);
+  margin-top: -4px; /* center thumb on 2px track */
+  border: 1px solid var(--primary-700);
+}
+/* Firefox */
+.range-small::-moz-range-track {
+  height: 2px;
+  background: var(--border);
+  border-radius: 999px;
+}
+.range-small::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary-600);
+  border: 1px solid var(--primary-700);
+}
+
+/* Info tooltip styles for parameter labels */
+.info-wrap {
+  position: relative;
+  display: inline-block;
+  vertical-align: super; /* place like a squared exponent */
+  transform: translateY(-10%);
+  margin-left: 2px; /* tuck close to the word */
+  line-height: 1;
+}
+.info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;   /* smaller icon */
+  height: 10px;  /* smaller icon */
+  border-radius: 50%;
+  font-size: 7px; /* tiny text */
+  font-weight: normal; /* remove bold from the 'i' */
+  line-height: 1;
+  color: #fff;
+  background: var(--primary-600);
+  border: 1px solid var(--primary-700);
+  cursor: default;
+}
+.info-wrap .tooltip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 6px);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-weight: normal; /* ensure tooltip text is not bold */
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.75rem;
+  width: max(200px, 18ch);
+  max-width: 260px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+  z-index: 120;
+}
+.info-wrap:hover .tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+.info-wrap .tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: var(--surface-alt) transparent transparent transparent;
+}
+
+/* Slightly bigger epsilon label */
+.epsilon-label {
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
+
+/* Inline epsilon value on the right of the slider */
+.range-value {
+  margin-left: 4px;
+  color: var(--text);
+  font-size: 0.9rem;
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums; /* keep digits from shifting */
+}
